@@ -1,10 +1,12 @@
 from datetime import datetime
 
+
 class Transaction:
     """creates a transaction of a single deposit, withdraw or transfer on an account"""
     credit_types = ["deposit", "transfer_in"]
-    def __init__(self, tx_type, amount, balance_after, timestamp = None):
-        """creates a transaction timestamp default to the current time"""
+
+    def __init__(self, tx_type, amount, balance_after, timestamp=None):
+        """creates a transaction, timestamp defaults to the current time"""
         self.tx_type = tx_type
         self.amount = amount
         self.balance_after = balance_after
@@ -15,27 +17,27 @@ class Transaction:
         return self.tx_type in self.credit_types
 
     def to_array(self, account_id):
-        """returns the transaction as a list"""
-        return [self.account_id, self.tx_type, self.amount, self.balance_after, self.timestamp]
+        """returns the transaction as a list (account id first, matches from_array)"""
+        return [account_id, self.tx_type, self.amount, self.balance_after, self.timestamp]
 
     @classmethod
     def from_array(cls, row):
         """rebuilds account id and transaction from a csv row"""
-        tx_type, account_id, amount, balance_after, timestamp = row
-        return account_id, cls(tx_type, amount, balance_after, timestamp)
+        account_id, tx_type, amount, balance_after, timestamp = row
+        return account_id, cls(tx_type, float(amount), float(balance_after), timestamp)
 
     def __str__(self):
         """return a one line human-readable description"""
         sign = "+" if self.is_credit() else "-"
-        return (f"{self.timestamp} | {self.tx_type: < 12} |"
-                f"{sign} {self.amount: > 9.2f} |"
-                f"Bal: {self.balance_after: >9.2f} |")
-
+        return (f"{self.timestamp} | {self.tx_type:<12} | "
+                f"{sign} {self.amount:>9.2f} | "
+                f"Bal: {self.balance_after:>9.2f}")
 
 
 class Account:
     """creates a bank account for a single customer"""
-    def __init__(self, account_id, customer_id, account_type = "saving", balance = 0.0):
+
+    def __init__(self, account_id, customer_id, account_type="savings", balance=0.0):
         if not customer_id:
             raise ValueError("customer id required")
         self.account_id = account_id
@@ -44,25 +46,30 @@ class Account:
         self.balance = balance
         self.transactions = []
 
-    def validate_amount(self, amount: float):
-        """raises invalid amount error unless amount is a positive integer"""
-        if not isinstance(amount, (int, float)) or amount <= 0:
+    @staticmethod
+    def validate_amount(amount):
+        """raises invalid amount error unless amount is a positive number"""
+        if isinstance(amount, bool) or not isinstance(amount, (int, float)) or amount <= 0:
             raise ValueError("Invalid Amount")
 
     def deposit(self, amount):
         """add money to the account and record the transaction"""
         self.validate_amount(amount)
-        self.balance = self.balance + amount
+        self.balance += amount
+        self.transactions.append(Transaction("deposit", amount, self.balance))
 
     def withdraw(self, amount):
         """remove money from the account and record the transaction"""
         self.validate_amount(amount)
         if amount > self.balance:
             raise ValueError("Insufficient funds")
-        self.balance = self.balance - amount
+        self.balance -= amount
+        self.transactions.append(Transaction("withdraw", amount, self.balance))
 
-    def  get_statement(self, limit = 0):
-        """returns the most recent transaction"""
+    def get_statement(self, limit=0):
+        """returns the most recent transactions (all of them if limit is 0)"""
+        if limit <= 0:
+            return list(self.transactions)
         return self.transactions[-limit:]
 
     def to_array(self):
@@ -71,27 +78,28 @@ class Account:
 
 
 class Customer:
-    """creates a customer with multiple account"""
+    """creates a customer with multiple accounts"""
+
     def __init__(self, customer_id, full_name, contact_no):
         self.customer_id = customer_id
         self.full_name = full_name
         self.contact_no = contact_no
-        self.account = []
+        self.accounts = []
 
     def update_account(self, account):
         """adds an account to the customer"""
-        self.account.append(account)
+        self.accounts.append(account)
 
     def find_account(self, account_id):
-        """finds the account with the given id"""
-        for account in self.account:
+        """finds the account with the given id, or None"""
+        for account in self.accounts:
             if account.account_id == account_id:
                 return account
-            return None
+        return None
 
     def total_balance(self):
         """returns the total balance of the customer"""
-        return sum(account.balance for account in self.account)
+        return sum(account.balance for account in self.accounts)
 
     def to_array(self):
         """return the customer as a list"""
