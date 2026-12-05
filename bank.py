@@ -47,14 +47,14 @@ class Bank:
 
     def transfer(self, source_id, target_id, amount):
         """transfer money between two customers"""
-        source = self.customers.get(source_id)
-        target = self.account.get(target_id)
+        source = self.accounts.get(source_id)
+        target = self.accounts.get(target_id)
         if source is None or target is None:
             raise ValueError("account does not exist")
         if source_id == target_id:
             raise ValueError("cannot transfer money between same account")
         source.withdraw(amount, f"transfer to {target_id}", "transfer_out")
-        target.deposit(amount, f"transfer to {source_id}", "transfer_in")
+        target.deposit(amount, f"transfer from {source_id}", "transfer_in")
 
     def save(self):
         """write customers, accounts and transactions to a csv file"""
