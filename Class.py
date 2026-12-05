@@ -52,19 +52,19 @@ class Account:
         if isinstance(amount, bool) or not isinstance(amount, (int, float)) or amount <= 0:
             raise ValueError("Invalid Amount")
 
-    def deposit(self, amount):
+    def deposit(self, amount, tx_type = "deposit"):
         """add money to the account and record the transaction"""
         self.validate_amount(amount)
         self.balance += amount
-        self.transactions.append(Transaction("deposit", amount, self.balance))
+        self.transactions.append(Transaction(tx_type, amount, self.balance))
 
-    def withdraw(self, amount):
+    def withdraw(self, amount, tx_type = "withdraw"):
         """remove money from the account and record the transaction"""
         self.validate_amount(amount)
         if amount > self.balance:
             raise ValueError("Insufficient funds")
         self.balance -= amount
-        self.transactions.append(Transaction("withdraw", amount, self.balance))
+        self.transactions.append(Transaction(tx_type, amount, self.balance))
 
     def get_statement(self, limit=0):
         """returns the most recent transactions (all of them if limit is 0)"""
