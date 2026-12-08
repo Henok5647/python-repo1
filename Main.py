@@ -1,5 +1,6 @@
 """command line interface"""
 from bank import Bank, Account
+from getpass import getpass
 
 account_types = {"1": "savings", "2": "current"}
 
@@ -26,7 +27,9 @@ def choose_account(customer) -> Account | None:
 
 def register(bank):
     """register a new customer"""
-    customer = bank.register_customer(input("full name"), input("contact number"))
+    customer = bank.register_customer(input("full name: "), input("contact number: "), getpass("password(min 6 characters): "))
+    if customer != getpass("confirm password: "):
+        raise ValueError("Invalid password")
     print("welcome to our bank your customer id is"
           f"{customer.customer_id}")
 
@@ -84,11 +87,11 @@ def main():
         choice = input("Enter your choice: ")
         try:
             if choice == "1":
-                customer = bank.authenticate(input("customer id: "))
+                customer = bank.authenticate(input("customer id: "), getpass("password: "))
                 if customer:
                     customer_menu(bank, customer)
                 else:
-                    print("Invalid customer id")
+                    print("Invalid customer id or password")
             elif choice == "2":
                 register(bank)
                 bank.save()
