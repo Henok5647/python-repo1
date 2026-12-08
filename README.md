@@ -13,6 +13,8 @@ EXAMPLE USAGE
 Enter your choice: 2
 full name: Abel Kebede
 contact number: 0911000000
+password (min 6 characters):123456
+confirm password:123456
 Welcome to our bank! Your customer id is C1001
 
 Enter your choice: 1
@@ -23,8 +25,11 @@ type: 1
 opening deposit (press Enter for 0): 500
 opened savings account A2001
 
+If a wrong id or password gives invalid customer id or password.
+
 KEY FEATURES
-Registers customers and login with customer id
+Registers customers and login with customer id and password
+Passwords are stored as salted hashes, never as plain texts
 Open savings or current accounts
 Deposits,withdraw and transfer money
 Input validation and error handling
