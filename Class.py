@@ -1,4 +1,7 @@
 from datetime import datetime
+import hashlib
+import hmac
+import os
 
 
 class Transaction:
@@ -80,13 +83,31 @@ class Account:
 class Customer:
     """creates a customer with multiple accounts"""
 
-    def __init__(self, customer_id, full_name, contact_no):
+    def __init__(self, customer_id, full_name, contact_no, password_hash = ""):
         self.customer_id = customer_id
         self.full_name = full_name
         self.contact_no = contact_no
+        self.password_hash = password_hash
         self.accounts = []
 
-    def update_account(self, account):
+    @staticmethod
+    def hash_password(password, salt = None):
+        """returns salt$hash a new random salt is made if none is given"""
+        salt = salt or os.urandom(16).hex()
+        digest = hashlib.pbkdf2_hmac(
+            "sha256", password.encode("utf-8"), bytes.fromhex(salt), 100_000
+        ).hex()
+        return f"{salt}${digest}"
+
+    def check_password(self, password):
+        """returns True if the password is correct, False otherwise"""
+        if "$" not in self.password_hash:
+            return False
+        salt = self.password_hash.split("$")[0]
+        return hmac.compare_digest(self.password_hash, self.hash_password(password, salt))
+
+
+    def add_account(self, account):
         """adds an account to the customer"""
         self.accounts.append(account)
 
@@ -103,7 +124,7 @@ class Customer:
 
     def to_array(self):
         """return the customer as a list"""
-        return [self.customer_id, self.full_name, self.contact_no]
+        return [self.customer_id, self.full_name, self.contact_no, self.password_hash]
 
 
 
