@@ -3,7 +3,7 @@ import os
 import Storage
 from Class import (Customer, Account, Transaction)
 
-customer_header = ["customer_id", "full_name", "contact_number"]
+customer_header = ["customer_id", "full_name", "contact_number", "password_hash"]
 account_header = ["account_id", "customer_id", "balance"]
 transaction_header = ["account_id", "amount", "balance_after", "timestamp"]
 
@@ -19,19 +19,21 @@ class Bank:
         """return the full path of a data file"""
         return os.path.join(self.data_dir, filename)
 
-    def register_customer(self, full_name, contact_number):
+    def register_customer(self, full_name, contact_number, password):
         """creates and store a new customer"""
-        if not full_name.strip() or "@" not in contact_number.strip():
-            raise ValueError("""customer name and contact number are required""")
+        if not full_name.strip() or not  contact_number.strip():
+            raise ValueError("customer name and contact number are required")
+        if len(password.strip()) < 6:
+            raise ValueError("customer password must be at least 6 characters")
         customer_id = f"C{1001 + len(self.customers)}"
-        customer = Customer(customer_id, full_name, contact_number)
+        customer = Customer(customer_id, full_name, contact_number, Customer.hash_password(password))
         self.customers[customer_id] = customer
         return customer
 
-    def authenticate(self, customer_id):
+    def authenticate(self, customer_id, password):
         """returns the customer if id is correct or else none"""
-        customer = self.customers.get(customer_id.upper())
-        if customer:
+        customer = self.customers.get(customer_id.strip().upper())
+        if customer and customer.check_password(password):
             return customer
         return None
 
@@ -53,8 +55,8 @@ class Bank:
             raise ValueError("account does not exist")
         if source_id == target_id:
             raise ValueError("cannot transfer money between same account")
-        source.withdraw(amount, f"transfer to {target_id}", "transfer_out")
-        target.deposit(amount, f"transfer from {source_id}", "transfer_in")
+        source.withdraw(amount, "transfer_out")
+        target.deposit(amount, "transfer_in")
 
     def save(self):
         """write customers, accounts and transactions to a csv file"""
